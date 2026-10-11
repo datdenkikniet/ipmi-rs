@@ -19,9 +19,7 @@ impl EncodeIpmiCommand for SetSessionPrivilegeLevel {
     const NETFN: NetFn = NetFn::App;
     const CMD: u8 = 0x3B;
 
-    fn request_data_len(&self) -> usize {
-        1
-    }
+    const REQUEST_DATA_LEN: usize = 1;
 
     fn write_request_data(&self, data: &mut [u8]) {
         data[0] = u8::from(self.privilege_level);

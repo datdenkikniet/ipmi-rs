@@ -18,9 +18,7 @@ impl EncodeIpmiCommand for CloseSession {
     const NETFN: NetFn = NetFn::App;
     const CMD: u8 = 0x3C;
 
-    fn request_data_len(&self) -> usize {
-        4
-    }
+    const REQUEST_DATA_LEN: usize = 4;
 
     fn write_request_data(&self, data: &mut [u8]) {
         data.copy_from_slice(&self.session_id.get().to_le_bytes());
