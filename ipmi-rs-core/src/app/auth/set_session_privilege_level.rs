@@ -1,4 +1,6 @@
-use crate::connection::{CompletionErrorCode, EncodeIpmiCommand, IpmiCommand, NetFn};
+use crate::connection::{
+    CompletionErrorCode, ConstantRequestDataLen, EncodeIpmiCommand, IpmiCommand, NetFn,
+};
 
 use super::PrivilegeLevel;
 
@@ -15,11 +17,17 @@ pub struct SetSessionPrivilegeLevel {
     pub privilege_level: PrivilegeLevel,
 }
 
+impl ConstantRequestDataLen for SetSessionPrivilegeLevel {
+    const REQUEST_DATA_LEN: usize = 1;
+}
+
 impl EncodeIpmiCommand for SetSessionPrivilegeLevel {
     const NETFN: NetFn = NetFn::App;
     const CMD: u8 = 0x3B;
 
-    const REQUEST_DATA_LEN: usize = 1;
+    fn request_data_len(&self) -> usize {
+        Self::REQUEST_DATA_LEN
+    }
 
     fn write_request_data(&self, data: &mut [u8]) {
         data[0] = u8::from(self.privilege_level);

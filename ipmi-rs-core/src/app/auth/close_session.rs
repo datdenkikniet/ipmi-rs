@@ -1,6 +1,8 @@
 use core::num::NonZeroU32;
 
-use crate::connection::{CompletionErrorCode, EncodeIpmiCommand, IpmiCommand, NetFn};
+use crate::connection::{
+    CompletionErrorCode, ConstantRequestDataLen, EncodeIpmiCommand, IpmiCommand, NetFn,
+};
 
 /// The Close Session command.
 ///
@@ -14,11 +16,17 @@ pub struct CloseSession {
     pub session_id: NonZeroU32,
 }
 
+impl ConstantRequestDataLen for CloseSession {
+    const REQUEST_DATA_LEN: usize = 4;
+}
+
 impl EncodeIpmiCommand for CloseSession {
     const NETFN: NetFn = NetFn::App;
     const CMD: u8 = 0x3C;
 
-    const REQUEST_DATA_LEN: usize = 4;
+    fn request_data_len(&self) -> usize {
+        Self::REQUEST_DATA_LEN
+    }
 
     fn write_request_data(&self, data: &mut [u8]) {
         data.copy_from_slice(&self.session_id.get().to_le_bytes());
