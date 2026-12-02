@@ -74,6 +74,10 @@ pub struct RepositoryInfo {
 
 impl RepositoryInfo {
     pub fn parse(v: &[u8]) -> Option<Self> {
+        if v.len() < 14 {
+            return None;
+        }
+
         let version_minor = (v[0] & 0xF0) >> 4;
         let version_major = v[0] & 0x0F;
         let record_count = u16::from_le_bytes([v[1], v[2]]);
@@ -82,7 +86,7 @@ impl RepositoryInfo {
         let most_recent_erase = Timestamp::from(u32::from_le_bytes([v[9], v[10], v[11], v[12]]));
         let overflow = (v[13] & 0x80) == 0x80;
 
-        let modality = v[13] & 0x60 >> 5;
+        let modality = (v[13] & 0x60) >> 5;
         let modality = match modality {
             0b00 => Operation::ModalityUnspecified,
             0b01 => Operation::NonModalUpdate,
@@ -118,5 +122,37 @@ impl RepositoryInfo {
             overflow,
             supported_ops: ops,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_rejects_short_response() {
+        for len in 0..14 {
+            let data = [0u8; 14];
+            assert!(RepositoryInfo::parse(&data[..len]).is_none());
+        }
+    }
+
+    #[test]
+    fn parse_decodes_update_modality_independently_of_command_bits() {
+        let cases = [
+            (0b00, Operation::ModalityUnspecified),
+            (0b01, Operation::NonModalUpdate),
+            (0b10, Operation::ModalUpdate),
+            (0b11, Operation::NonModalAndModalUpdate),
+        ];
+
+        for (bits, expected_modality) in cases {
+            let mut data = [0u8; 14];
+            data[13] = (bits << 5) | 0x03;
+            let info = RepositoryInfo::parse(&data).unwrap();
+            assert_eq!(info.supported_ops[0], expected_modality);
+            assert!(info.supported_ops.contains(&Operation::GetAllocInfo));
+            assert!(info.supported_ops.contains(&Operation::Reserve));
+        }
     }
 }
