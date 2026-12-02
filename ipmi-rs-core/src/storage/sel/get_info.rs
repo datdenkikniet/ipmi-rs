@@ -1,16 +1,10 @@
-#[cfg(feature = "alloc")]
-use alloc::vec::Vec;
-
-use crate::connection::{ConstantRequestDataLen, EncodeIpmiCommand, NetFn};
-#[cfg(feature = "alloc")]
 use crate::{
-    connection::{IpmiCommand, NotEnoughData},
+    connection::{ConstantRequestDataLen, EncodeIpmiCommand, IpmiCommand, NetFn, NotEnoughData},
     storage::Timestamp,
 };
 
 pub struct GetInfo;
 
-#[cfg(feature = "alloc")]
 impl IpmiCommand for GetInfo {
     type Output = Info;
 
@@ -51,7 +45,6 @@ pub enum Command {
     GetAllocInfo,
 }
 
-#[cfg(feature = "alloc")]
 #[derive(Debug, Clone)]
 pub struct Info {
     pub version_maj: u8,
@@ -61,10 +54,9 @@ pub struct Info {
     pub last_add_time: Timestamp,
     pub last_del_time: Timestamp,
     pub overflow: bool,
-    pub supported_cmds: Vec<Command>,
+    pub supported_cmds: heapless::Vec<Command, 4>,
 }
 
-#[cfg(feature = "alloc")]
 impl Info {
     pub fn from_data(data: &[u8]) -> Option<Self> {
         if data.len() != 14 {
@@ -81,19 +73,19 @@ impl Info {
         let last_del_time = u32::from_le_bytes([data[9], data[10], data[11], data[12]]);
         let overflow = data[13] & 0x80 == 0x80;
 
-        let mut supported_cmds = Vec::with_capacity(4);
+        let mut supported_cmds = heapless::Vec::new();
 
         if data[13] & 0x08 == 0x08 {
-            supported_cmds.push(Command::Delete);
+            let _ = supported_cmds.push(Command::Delete);
         }
         if data[13] & 0x04 == 0x04 {
-            supported_cmds.push(Command::PartialAddEntry);
+            let _ = supported_cmds.push(Command::PartialAddEntry);
         }
         if data[13] & 0x02 == 0x02 {
-            supported_cmds.push(Command::Reserve);
+            let _ = supported_cmds.push(Command::Reserve);
         }
         if data[13] & 0x01 == 0x01 {
-            supported_cmds.push(Command::GetAllocInfo);
+            let _ = supported_cmds.push(Command::GetAllocInfo);
         }
 
         Some(Info {

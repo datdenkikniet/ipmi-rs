@@ -1,24 +1,17 @@
 #[cfg(feature = "alloc")]
 use alloc::string::{String, ToString};
 
-#[cfg(feature = "alloc")]
 mod compact_sensor_record;
-#[cfg(feature = "alloc")]
 mod event_only_sensor_record;
-#[cfg(feature = "alloc")]
 mod fru_device_locator;
-#[cfg(feature = "alloc")]
 mod full_sensor_record;
-#[cfg(feature = "alloc")]
 mod generic_device_locator;
-#[cfg(feature = "alloc")]
 mod mc_device_locator;
 
 pub mod traits;
 pub use traits::*;
 
-#[cfg(feature = "alloc")]
-pub use owned::*;
+pub use records::*;
 
 use super::SensorNumber;
 
@@ -645,12 +638,8 @@ pub struct RecordHeader {
     pub sdr_version_minor: u8,
 }
 
-#[cfg(feature = "alloc")]
-mod owned {
-    use alloc::{
-        string::{String, ToString},
-        vec::Vec,
-    };
+mod records {
+    use core::fmt;
 
     use super::*;
     use crate::storage::sdr::{event_reading_type_code::EventReadingTypeCodes, SensorType};
@@ -678,14 +667,26 @@ mod owned {
             let data = &data[..(length as usize).min(data.len())];
 
             let id = match type_code {
-                0b00 => SensorId::Unicode(
-                    core::str::from_utf8(data)
-                        .map_err(|_| ParseError::InvalidSensorId)
-                        .map(str::to_string)?,
+                0b00 => {
+                    let text = core::str::from_utf8(data).map_err(|_| ParseError::InvalidSensorId)?;
+                    SensorId::Unicode(
+                        heapless::String::try_from(text).map_err(|_| ParseError::InvalidSensorId)?,
+                    )
+                }
+                0b01 => SensorId::BCDPlus(
+                    heapless::Vec::from_slice(data).map_err(|_| ParseError::InvalidSensorId)?,
                 ),
-                0b01 => SensorId::BCDPlus(data.to_vec()),
-                0b10 => SensorId::Ascii6BPacked(data.to_vec()),
-                0b11 => SensorId::Ascii8BAndLatin1(data.iter().map(|v| *v as char).collect()),
+                0b10 => SensorId::Ascii6BPacked(
+                    heapless::Vec::from_slice(data).map_err(|_| ParseError::InvalidSensorId)?,
+                ),
+                0b11 => {
+                    let mut text = heapless::String::new();
+                    for &byte in data {
+                        text.push(byte as char)
+                            .map_err(|_| ParseError::InvalidSensorId)?;
+                    }
+                    SensorId::Ascii8BAndLatin1(text)
+                }
                 _ => unreachable!(),
             };
 
@@ -693,28 +694,28 @@ mod owned {
         }
     }
 
-    #[derive(Debug, Clone, PartialEq)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum SensorId {
-        Unicode(String),
-        BCDPlus(Vec<u8>),
-        Ascii6BPacked(Vec<u8>),
-        Ascii8BAndLatin1(String),
+        Unicode(heapless::String<31>),
+        BCDPlus(heapless::Vec<u8, 31>),
+        Ascii6BPacked(heapless::Vec<u8, 31>),
+        Ascii8BAndLatin1(heapless::String<62>),
     }
 
-    impl core::fmt::Display for SensorId {
-        fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    impl fmt::Display for SensorId {
+        fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
             match self {
-                SensorId::Unicode(v) => write!(f, "{}", v),
-                SensorId::Ascii8BAndLatin1(v) => write!(f, "{}", v),
-                SensorId::Ascii6BPacked(data) => write!(f, "{:02X?}", data),
-                SensorId::BCDPlus(data) => write!(f, "{:02X?}", data),
+                SensorId::Unicode(value) => value.fmt(formatter),
+                SensorId::Ascii8BAndLatin1(value) => value.fmt(formatter),
+                SensorId::Ascii6BPacked(data) => write!(formatter, "{:02X?}", data.as_slice()),
+                SensorId::BCDPlus(data) => write!(formatter, "{:02X?}", data.as_slice()),
             }
         }
     }
 
     impl Default for SensorId {
         fn default() -> Self {
-            Self::Unicode("".into())
+            Self::Unicode(heapless::String::new())
         }
     }
 
@@ -732,7 +733,7 @@ mod owned {
         GenericDeviceLocator(GenericDeviceLocator),
         FruDeviceLocator(FruDeviceLocator),
         McDeviceLocator(McDeviceLocatorRecord),
-        Unknown { ty: u8, data: Vec<u8> },
+        Unknown { ty: u8, data: heapless::Vec<u8, 255> },
     }
 
     impl Record {
@@ -783,7 +784,8 @@ mod owned {
             } else {
                 RecordContents::Unknown {
                     ty: record_type,
-                    data: record_data.to_vec(),
+                    data: heapless::Vec::from_slice(record_data)
+                        .map_err(|_| ParseError::IncorrectRecordLength)?,
                 }
             };
 

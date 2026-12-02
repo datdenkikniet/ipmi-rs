@@ -1,3 +1,4 @@
+#[cfg(feature = "alloc")]
 use alloc::string::String;
 use core::num::NonZeroU8;
 
@@ -235,6 +236,7 @@ impl FullSensorRecord {
         Some(Value::new(self.common().sensor_units, value))
     }
 
+    #[cfg(feature = "alloc")]
     pub fn display_reading(&self, value: u8) -> Option<String> {
         self.convert(value).map(|v| v.display(true))
     }

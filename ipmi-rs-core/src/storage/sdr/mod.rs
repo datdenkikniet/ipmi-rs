@@ -2,20 +2,15 @@ mod get_dev_sdr_info;
 pub use get_dev_sdr_info::*;
 
 mod get_sdr;
-pub use get_sdr::GetDeviceSdr;
-#[cfg(feature = "alloc")]
-pub use get_sdr::RecordInfo as SdrRecordInfo;
+pub use get_sdr::{GetDeviceSdr, RecordInfo as SdrRecordInfo};
 
 pub mod record;
-pub use record::ParseError as RecordParseError;
-#[cfg(feature = "alloc")]
-pub use record::Record;
+pub use record::{ParseError as RecordParseError, Record};
 
 mod get_info;
-#[cfg(feature = "alloc")]
-pub use get_info::RepositoryInfo as SdrRepositoryInfo;
 pub use get_info::{
     FreeSpace as SdrFreeSpace, GetRepositoryInfo as GetSdrRepositoryInfo, Operation as SdrOperation,
+    RepositoryInfo as SdrRepositoryInfo,
 };
 
 mod get_alloc_info;

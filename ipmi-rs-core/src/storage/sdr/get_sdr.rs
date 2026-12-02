@@ -3,13 +3,9 @@ use core::num::NonZeroU16;
 
 use nonmax::NonMaxU8;
 
-#[cfg(feature = "alloc")]
-use crate::connection::IpmiCommand;
-use crate::connection::{EncodeIpmiCommand, NetFn};
+use crate::connection::{EncodeIpmiCommand, IpmiCommand, NetFn};
 
-use super::RecordId;
-#[cfg(feature = "alloc")]
-use super::{Record, RecordParseError};
+use super::{Record, RecordId, RecordParseError};
 
 /// Get a device SDR.
 ///
@@ -62,7 +58,6 @@ impl EncodeIpmiCommand for GetDeviceSdr {
     }
 }
 
-#[cfg(feature = "alloc")]
 impl IpmiCommand for GetDeviceSdr {
     type Output = RecordInfo;
 
@@ -81,14 +76,12 @@ impl IpmiCommand for GetDeviceSdr {
     }
 }
 
-#[cfg(feature = "alloc")]
 #[derive(Debug, Clone)]
 pub struct RecordInfo {
     pub next_entry: RecordId,
     pub record: Record,
 }
 
-#[cfg(feature = "alloc")]
 impl RecordInfo {
     pub fn parse(data: &[u8]) -> Result<Self, RecordParseError> {
         let next_entry = RecordId::new_raw(u16::from_le_bytes([data[0], data[1]]));

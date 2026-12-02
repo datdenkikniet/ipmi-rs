@@ -1,10 +1,6 @@
-use crate::connection::ConstantRequestDataLen;
-#[cfg(feature = "alloc")]
-use alloc::vec::Vec;
-
-#[cfg(feature = "alloc")]
-use crate::connection::IpmiCommand;
-use crate::connection::{Channel, EncodeIpmiCommand, NetFn, NotEnoughData};
+use crate::connection::{
+    Channel, ConstantRequestDataLen, EncodeIpmiCommand, IpmiCommand, NetFn, NotEnoughData,
+};
 /// Get LAN Configuration Parameters command.
 ///
 /// Reference: IPMI 2.0 Specification, Table 23-3.
@@ -73,19 +69,31 @@ impl EncodeIpmiCommand for GetLanConfigParameters {
     }
 }
 
-#[cfg(feature = "alloc")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GetLanConfigParametersError {
+    NotEnoughData,
+    DataTooLong { len: usize, max: usize },
+}
+
 impl IpmiCommand for GetLanConfigParameters {
     type Output = LanConfigParameterResponse;
-    type Error = NotEnoughData;
+    type Error = GetLanConfigParametersError;
 
     fn parse_success_response(data: &[u8]) -> Result<Self::Output, Self::Error> {
-        if data.is_empty() {
-            return Err(NotEnoughData);
-        }
+        let (&parameter_revision, payload) = data
+            .split_first()
+            .ok_or(GetLanConfigParametersError::NotEnoughData)?;
+
+        let data = heapless::Vec::from_slice(payload).map_err(|_| {
+            GetLanConfigParametersError::DataTooLong {
+                len: payload.len(),
+                max: 255,
+            }
+        })?;
 
         Ok(LanConfigParameterResponse {
-            parameter_revision: data[0],
-            data: data[1..].to_vec(),
+            parameter_revision,
+            data,
         })
     }
 }
@@ -201,14 +209,12 @@ impl LanConfigParameter {
 }
 
 /// LAN configuration response data.
-#[cfg(feature = "alloc")]
 #[derive(Clone, Debug, PartialEq)]
 pub struct LanConfigParameterResponse {
     pub parameter_revision: u8,
-    pub data: Vec<u8>,
+    pub data: heapless::Vec<u8, 255>,
 }
 
-#[cfg(feature = "alloc")]
 impl LanConfigParameterResponse {
     /// Parse LAN parameter data using a known parameter selector.
     pub fn parse(

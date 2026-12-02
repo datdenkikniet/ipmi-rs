@@ -1,79 +1,72 @@
-use super::Direction;
+use crate::storage::sdr::{event_reading_type_code::EventReadingTypeCodes, SensorType};
 
-#[cfg(feature = "alloc")]
-pub use owned::*;
+use super::{
+    Direction, EntityInstance, SensorCapabilities, SensorId, SensorKey, SensorNumber,
+    SensorRecordCommon,
+};
 
 pub trait DirectionalSensor {
     fn direction(&self) -> &Direction;
 }
 
-#[cfg(feature = "alloc")]
-mod owned {
-    use crate::storage::sdr::{event_reading_type_code::EventReadingTypeCodes, SensorType};
+pub trait IdentifiableSensor {
+    fn id_string(&self) -> &SensorId;
 
-    use super::super::{
-        EntityInstance, SensorCapabilities, SensorId, SensorKey, SensorNumber, SensorRecordCommon,
-    };
+    fn entity_id(&self) -> u8;
+}
 
-    pub trait IdentifiableSensor {
-        fn id_string(&self) -> &SensorId;
+pub trait InstancedSensor: IdentifiableSensor {
+    fn ty(&self) -> &SensorType;
 
-        fn entity_id(&self) -> u8;
+    fn event_reading_type_codes(&self) -> &EventReadingTypeCodes;
+
+    fn entity_instance(&self) -> &EntityInstance;
+
+    fn key_data(&self) -> &SensorKey;
+}
+
+pub trait WithSensorRecordCommon {
+    fn common(&self) -> &SensorRecordCommon;
+
+    fn capabilities(&self) -> &SensorCapabilities {
+        &self.common().capabilities
     }
 
-    pub trait InstancedSensor: IdentifiableSensor {
-        fn ty(&self) -> &SensorType;
+    fn sensor_number(&self) -> SensorNumber {
+        self.common().key.sensor_number
+    }
+}
 
-        fn event_reading_type_codes(&self) -> &EventReadingTypeCodes;
-
-        fn entity_instance(&self) -> &EntityInstance;
-
-        fn key_data(&self) -> &SensorKey;
+impl<T> IdentifiableSensor for T
+where
+    T: WithSensorRecordCommon,
+{
+    fn id_string(&self) -> &SensorId {
+        &self.common().sensor_id
     }
 
-    pub trait WithSensorRecordCommon {
-        fn common(&self) -> &SensorRecordCommon;
+    fn entity_id(&self) -> u8 {
+        self.common().entity_id
+    }
+}
 
-        fn capabilities(&self) -> &SensorCapabilities {
-            &self.common().capabilities
-        }
-
-        fn sensor_number(&self) -> SensorNumber {
-            self.common().key.sensor_number
-        }
+impl<T> InstancedSensor for T
+where
+    T: WithSensorRecordCommon,
+{
+    fn ty(&self) -> &SensorType {
+        &self.common().ty
     }
 
-    impl<T> IdentifiableSensor for T
-    where
-        T: WithSensorRecordCommon,
-    {
-        fn id_string(&self) -> &SensorId {
-            &self.common().sensor_id
-        }
-
-        fn entity_id(&self) -> u8 {
-            self.common().entity_id
-        }
+    fn entity_instance(&self) -> &EntityInstance {
+        &self.common().entity_instance
     }
 
-    impl<T> InstancedSensor for T
-    where
-        T: WithSensorRecordCommon,
-    {
-        fn ty(&self) -> &SensorType {
-            &self.common().ty
-        }
+    fn key_data(&self) -> &SensorKey {
+        &self.common().key
+    }
 
-        fn entity_instance(&self) -> &EntityInstance {
-            &self.common().entity_instance
-        }
-
-        fn key_data(&self) -> &SensorKey {
-            &self.common().key
-        }
-
-        fn event_reading_type_codes(&self) -> &EventReadingTypeCodes {
-            &self.common().event_reading_type_code
-        }
+    fn event_reading_type_codes(&self) -> &EventReadingTypeCodes {
+        &self.common().event_reading_type_code
     }
 }

@@ -1,10 +1,5 @@
-#[cfg(feature = "alloc")]
-use alloc::vec::Vec;
-
-use crate::connection::{ConstantRequestDataLen, EncodeIpmiCommand, NetFn};
-#[cfg(feature = "alloc")]
 use crate::{
-    connection::{IpmiCommand, NotEnoughData},
+    connection::{ConstantRequestDataLen, EncodeIpmiCommand, IpmiCommand, NetFn, NotEnoughData},
     storage::Timestamp,
 };
 
@@ -27,7 +22,6 @@ impl EncodeIpmiCommand for GetRepositoryInfo {
     }
 }
 
-#[cfg(feature = "alloc")]
 impl IpmiCommand for GetRepositoryInfo {
     type Output = RepositoryInfo;
 
@@ -77,7 +71,6 @@ pub enum Operation {
     GetAllocInfo,
 }
 
-#[cfg(feature = "alloc")]
 #[derive(Clone, Debug)]
 pub struct RepositoryInfo {
     pub version_major: u8,
@@ -87,10 +80,9 @@ pub struct RepositoryInfo {
     pub most_recent_addition: Timestamp,
     pub most_recent_erase: Timestamp,
     pub overflow: bool,
-    pub supported_ops: Vec<Operation>,
+    pub supported_ops: heapless::Vec<Operation, 5>,
 }
 
-#[cfg(feature = "alloc")]
 impl RepositoryInfo {
     pub fn parse(v: &[u8]) -> Option<Self> {
         let version_minor = (v[0] & 0xF0) >> 4;
@@ -110,8 +102,8 @@ impl RepositoryInfo {
             _ => unreachable!(),
         };
 
-        let mut ops = Vec::with_capacity(5);
-        ops.push(modality);
+        let mut ops = heapless::Vec::new();
+        let _ = ops.push(modality);
 
         for (offset, command) in [
             Operation::GetAllocInfo,
@@ -123,7 +115,7 @@ impl RepositoryInfo {
         .enumerate()
         {
             if v[13] & (1 << offset) == (1 << offset) {
-                ops.push(command);
+                let _ = ops.push(command);
             }
         }
 

@@ -13,7 +13,7 @@ const FAN_2A_READING: [u8; 3] = [0x2c, 0xc0, 0xc0];
 fn test_decode_fan_rpm() {
     let sensor = Record::parse(&FAN_2A_SDR[2..]).unwrap();
     assert_eq!(
-        SensorId::Ascii8BAndLatin1("Fan2A".to_string()),
+        SensorId::Ascii8BAndLatin1(heapless::String::try_from("Fan2A").unwrap()),
         sensor.common_data().unwrap().sensor_id
     );
     let raw_reading = RawSensorReading::parse(&FAN_2A_READING).unwrap();
@@ -39,7 +39,7 @@ const INLET_TEMP_READING: [u8; 3] = [0x99, 0xc0, 0xc0];
 fn test_decode_inlet_temp() {
     let sensor = Record::parse(&INLET_TEMP_SDR[2..]).unwrap();
     assert_eq!(
-        SensorId::Ascii8BAndLatin1("Inlet Temp".to_string()),
+        SensorId::Ascii8BAndLatin1(heapless::String::try_from("Inlet Temp").unwrap()),
         sensor.common_data().unwrap().sensor_id
     );
     let raw_reading = RawSensorReading::parse(&INLET_TEMP_READING).unwrap();
