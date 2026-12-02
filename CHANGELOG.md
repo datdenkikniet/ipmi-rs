@@ -6,6 +6,10 @@
 ## `ipmi-rs-core`
 * Add `CloseSession`, and report an invalid session ID (`0x87`) as a typed error.
 * Add `SetSessionPrivilegeLevel` so callers can raise the session privilege after activation; Administrator-only commands otherwise fail with `insufficient privilege level`. Its command-specific completion codes (`0x80`-`0x82`) are reported as typed errors.
+* BREAKING: Add `no_std` support and allocation-free command encoding through a new `EncodeIpmiCommand` supertrait.
+* BREAKING: `SetLanConfigParameters` is now generic over its parameter data (`T: AsRef<[u8]>`, default `&'static [u8]`). Use `to_owned` to get a `SetLanConfigParameters<Vec<u8>>`.
+* BREAKING: `LanConfigParameterRequest` and `LanConfigParameterData` borrow their `Raw` payload (`&[u8]`) and are available without `alloc`. `LanConfigParameter::parse` no longer requires `alloc`; add `LanConfigParameterRequest::encode` to serialize into a caller-provided buffer.
+* Add allocation-free `Unit::with_value`/`UnitValue`, `Unit::display_str` and `Value::as_display`, and export `storage::sdr::IsPlural`.
 
 # [0.5.0](https://github.com/datdenkikniet/ipmi-rs/tree/v0.5.0)
 

@@ -1,6 +1,8 @@
-use std::num::NonZeroU32;
+use core::num::NonZeroU32;
 
-use crate::connection::{CompletionErrorCode, IpmiCommand, Message, NetFn};
+use crate::connection::{
+    CompletionErrorCode, ConstantRequestDataLen, EncodeIpmiCommand, IpmiCommand, NetFn,
+};
 
 /// The Close Session command.
 ///
@@ -14,13 +16,20 @@ pub struct CloseSession {
     pub session_id: NonZeroU32,
 }
 
-impl From<CloseSession> for Message {
-    fn from(value: CloseSession) -> Self {
-        Message::new_request(
-            NetFn::App,
-            0x3C,
-            value.session_id.get().to_le_bytes().to_vec(),
-        )
+impl ConstantRequestDataLen for CloseSession {
+    const REQUEST_DATA_LEN: usize = 4;
+}
+
+impl EncodeIpmiCommand for CloseSession {
+    const NETFN: NetFn = NetFn::App;
+    const CMD: u8 = 0x3C;
+
+    fn request_data_len(&self) -> usize {
+        Self::REQUEST_DATA_LEN
+    }
+
+    fn write_request_data(&self, data: &mut [u8]) {
+        data.copy_from_slice(&self.session_id.get().to_le_bytes());
     }
 }
 
@@ -64,13 +73,16 @@ mod tests {
 
     #[test]
     fn encodes_netfn_command_and_session_id() {
-        let message = Message::from(CloseSession {
+        let mut buffer = [0u8; 4];
+        let request = CloseSession {
             session_id: session_id(),
-        });
+        }
+        .encode_request(&mut buffer)
+        .unwrap();
 
-        assert_eq!(message.netfn(), NetFn::App);
-        assert_eq!(message.cmd(), 0x3C);
-        assert_eq!(message.data(), &[0x04, 0x03, 0x02, 0x01]);
+        assert_eq!(request.netfn(), NetFn::App);
+        assert_eq!(request.cmd(), 0x3C);
+        assert_eq!(request.data(), &[0x04, 0x03, 0x02, 0x01]);
     }
 
     #[test]

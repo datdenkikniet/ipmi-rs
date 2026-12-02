@@ -1,5 +1,5 @@
 use crate::{
-    connection::{IpmiCommand, Message, NetFn, NotEnoughData},
+    connection::{ConstantRequestDataLen, EncodeIpmiCommand, IpmiCommand, NetFn, NotEnoughData},
     storage::Timestamp,
 };
 
@@ -15,9 +15,20 @@ impl IpmiCommand for GetInfo {
     }
 }
 
-impl From<GetInfo> for Message {
-    fn from(_: GetInfo) -> Self {
-        Message::new_request(NetFn::Storage, 0x40, Vec::new())
+impl ConstantRequestDataLen for GetInfo {
+    const REQUEST_DATA_LEN: usize = 0;
+}
+
+impl EncodeIpmiCommand for GetInfo {
+    const NETFN: NetFn = NetFn::Storage;
+    const CMD: u8 = 0x40;
+
+    fn request_data_len(&self) -> usize {
+        Self::REQUEST_DATA_LEN
+    }
+
+    fn write_request_data(&self, data: &mut [u8]) {
+        debug_assert!(data.is_empty());
     }
 }
 
@@ -43,7 +54,7 @@ pub struct Info {
     pub last_add_time: Timestamp,
     pub last_del_time: Timestamp,
     pub overflow: bool,
-    pub supported_cmds: Vec<Command>,
+    pub supported_cmds: heapless::Vec<Command, 4>,
 }
 
 impl Info {
@@ -62,19 +73,19 @@ impl Info {
         let last_del_time = u32::from_le_bytes([data[9], data[10], data[11], data[12]]);
         let overflow = data[13] & 0x80 == 0x80;
 
-        let mut supported_cmds = Vec::with_capacity(4);
+        let mut supported_cmds = heapless::Vec::new();
 
         if data[13] & 0x08 == 0x08 {
-            supported_cmds.push(Command::Delete);
+            let _ = supported_cmds.push(Command::Delete);
         }
         if data[13] & 0x04 == 0x04 {
-            supported_cmds.push(Command::PartialAddEntry);
+            let _ = supported_cmds.push(Command::PartialAddEntry);
         }
         if data[13] & 0x02 == 0x02 {
-            supported_cmds.push(Command::Reserve);
+            let _ = supported_cmds.push(Command::Reserve);
         }
         if data[13] & 0x01 == 0x01 {
-            supported_cmds.push(Command::GetAllocInfo);
+            let _ = supported_cmds.push(Command::GetAllocInfo);
         }
 
         Some(Info {

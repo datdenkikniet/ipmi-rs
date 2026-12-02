@@ -1,4 +1,6 @@
-use crate::connection::{CompletionErrorCode, IpmiCommand, Message, NetFn};
+use crate::connection::{
+    CompletionErrorCode, ConstantRequestDataLen, EncodeIpmiCommand, IpmiCommand, NetFn,
+};
 
 use super::PrivilegeLevel;
 
@@ -15,9 +17,20 @@ pub struct SetSessionPrivilegeLevel {
     pub privilege_level: PrivilegeLevel,
 }
 
-impl From<SetSessionPrivilegeLevel> for Message {
-    fn from(value: SetSessionPrivilegeLevel) -> Self {
-        Message::new_request(NetFn::App, 0x3B, vec![u8::from(value.privilege_level)])
+impl ConstantRequestDataLen for SetSessionPrivilegeLevel {
+    const REQUEST_DATA_LEN: usize = 1;
+}
+
+impl EncodeIpmiCommand for SetSessionPrivilegeLevel {
+    const NETFN: NetFn = NetFn::App;
+    const CMD: u8 = 0x3B;
+
+    fn request_data_len(&self) -> usize {
+        Self::REQUEST_DATA_LEN
+    }
+
+    fn write_request_data(&self, data: &mut [u8]) {
+        data[0] = u8::from(self.privilege_level);
     }
 }
 
@@ -91,11 +104,12 @@ mod tests {
             let command = SetSessionPrivilegeLevel {
                 privilege_level: level,
             };
-            let message = Message::from(command);
+            let mut buffer = [0u8; 1];
+            let request = command.encode_request(&mut buffer).unwrap();
 
-            assert_eq!(message.netfn(), NetFn::App);
-            assert_eq!(message.cmd(), 0x3B);
-            assert_eq!(message.data(), &[expected]);
+            assert_eq!(request.netfn(), NetFn::App);
+            assert_eq!(request.cmd(), 0x3B);
+            assert_eq!(request.data(), &[expected]);
         }
     }
 

@@ -1,5 +1,6 @@
-use crate::connection::{Channel, IpmiCommand, Message, NetFn, NotEnoughData};
-
+use crate::connection::{
+    Channel, ConstantRequestDataLen, EncodeIpmiCommand, IpmiCommand, NetFn, NotEnoughData,
+};
 /// Get LAN Configuration Parameters command.
 ///
 /// Reference: IPMI 2.0 Specification, Table 23-3.
@@ -43,39 +44,56 @@ impl GetLanConfigParameters {
     }
 }
 
-impl From<GetLanConfigParameters> for Message {
-    fn from(value: GetLanConfigParameters) -> Self {
-        let channel = value.channel.value() & 0x0F;
-        let channel = if value.revision_only {
+impl ConstantRequestDataLen for GetLanConfigParameters {
+    const REQUEST_DATA_LEN: usize = 4;
+}
+
+impl EncodeIpmiCommand for GetLanConfigParameters {
+    const NETFN: NetFn = NetFn::Transport;
+    const CMD: u8 = 0x02;
+
+    fn request_data_len(&self) -> usize {
+        Self::REQUEST_DATA_LEN
+    }
+
+    fn write_request_data(&self, data: &mut [u8]) {
+        let channel = self.channel.value() & 0x0f;
+        data[0] = if self.revision_only {
             channel | 0x80
         } else {
             channel
         };
-        Message::new_request(
-            NetFn::Transport,
-            0x02,
-            vec![
-                channel,
-                value.parameter.value(),
-                value.set_selector,
-                value.block_selector,
-            ],
-        )
+        data[1] = self.parameter.value();
+        data[2] = self.set_selector;
+        data[3] = self.block_selector;
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GetLanConfigParametersError {
+    NotEnoughData,
+    DataTooLong { len: usize, max: usize },
 }
 
 impl IpmiCommand for GetLanConfigParameters {
     type Output = LanConfigParameterResponse;
-    type Error = NotEnoughData;
+    type Error = GetLanConfigParametersError;
 
     fn parse_success_response(data: &[u8]) -> Result<Self::Output, Self::Error> {
-        if data.is_empty() {
-            return Err(NotEnoughData);
-        }
+        let (&parameter_revision, payload) = data
+            .split_first()
+            .ok_or(GetLanConfigParametersError::NotEnoughData)?;
+
+        let data = heapless::Vec::from_slice(payload).map_err(|_| {
+            GetLanConfigParametersError::DataTooLong {
+                len: payload.len(),
+                max: 255,
+            }
+        })?;
 
         Ok(LanConfigParameterResponse {
-            parameter_revision: data[0],
-            data: data[1..].to_vec(),
+            parameter_revision,
+            data,
         })
     }
 }
@@ -135,7 +153,9 @@ impl LanConfigParameter {
     }
 
     /// Parse known LAN configuration parameter data.
-    pub fn parse(&self, data: &[u8]) -> Result<LanConfigParameterData, NotEnoughData> {
+    ///
+    /// Unknown parameters are returned as [`LanConfigParameterData::Raw`], borrowing `data`.
+    pub fn parse<'a>(&self, data: &'a [u8]) -> Result<LanConfigParameterData<'a>, NotEnoughData> {
         use LanConfigParameterData::*;
 
         if data.is_empty() {
@@ -181,7 +201,7 @@ impl LanConfigParameter {
             LanConfigParameter::Ipv6DynamicAddress => {
                 Ipv6DynamicAddress(self::Ipv6DynamicAddress::from_slice(data)?)
             }
-            _ => Raw(data.to_vec()),
+            _ => Raw(data),
         };
 
         Ok(value)
@@ -192,7 +212,7 @@ impl LanConfigParameter {
 #[derive(Clone, Debug, PartialEq)]
 pub struct LanConfigParameterResponse {
     pub parameter_revision: u8,
-    pub data: Vec<u8>,
+    pub data: heapless::Vec<u8, 255>,
 }
 
 impl LanConfigParameterResponse {
@@ -200,14 +220,14 @@ impl LanConfigParameterResponse {
     pub fn parse(
         &self,
         parameter: LanConfigParameter,
-    ) -> Result<LanConfigParameterData, NotEnoughData> {
+    ) -> Result<LanConfigParameterData<'_>, NotEnoughData> {
         parameter.parse(&self.data)
     }
 }
 
 /// LAN configuration parameter data variants.
-#[derive(Clone, Debug, PartialEq)]
-pub enum LanConfigParameterData {
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum LanConfigParameterData<'a> {
     None,
     IpAddress(Ipv4Address),
     IpAddressSource(IpAddressSource),
@@ -225,7 +245,7 @@ pub enum LanConfigParameterData {
     Ipv6Status(Ipv6Status),
     Ipv6StaticAddresses(Ipv6StaticAddress),
     Ipv6DynamicAddress(Ipv6DynamicAddress),
-    Raw(Vec<u8>),
+    Raw(&'a [u8]),
 }
 
 /// IPv4 address representation.
@@ -233,7 +253,8 @@ pub enum LanConfigParameterData {
 pub struct Ipv4Address(pub [u8; 4]);
 
 impl Ipv4Address {
-    fn from_slice(data: &[u8]) -> Result<Self, NotEnoughData> {
+    /// Parse an IPv4 address from its four wire bytes.
+    pub fn from_slice(data: &[u8]) -> Result<Self, NotEnoughData> {
         if data.len() < 4 {
             return Err(NotEnoughData);
         }
@@ -252,7 +273,8 @@ impl core::fmt::Display for Ipv4Address {
 pub struct MacAddress(pub [u8; 6]);
 
 impl MacAddress {
-    fn from_slice(data: &[u8]) -> Result<Self, NotEnoughData> {
+    /// Parse a MAC address from its six wire bytes.
+    pub fn from_slice(data: &[u8]) -> Result<Self, NotEnoughData> {
         if data.len() < 6 {
             return Err(NotEnoughData);
         }
@@ -277,7 +299,8 @@ impl core::fmt::Display for MacAddress {
 pub struct Ipv6Address(pub [u8; 16]);
 
 impl Ipv6Address {
-    fn from_slice(data: &[u8]) -> Result<Self, NotEnoughData> {
+    /// Parse an IPv6 address from its sixteen wire bytes.
+    pub fn from_slice(data: &[u8]) -> Result<Self, NotEnoughData> {
         if data.len() < 16 {
             return Err(NotEnoughData);
         }
@@ -289,7 +312,7 @@ impl Ipv6Address {
 
 impl core::fmt::Display for Ipv6Address {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        let addr = std::net::Ipv6Addr::from(self.0);
+        let addr = core::net::Ipv6Addr::from(self.0);
         write!(f, "{addr}")
     }
 }
@@ -415,7 +438,8 @@ impl core::fmt::Display for Ipv6Ipv4Enables {
 pub struct Ipv6HeaderFlowLabel(pub u32);
 
 impl Ipv6HeaderFlowLabel {
-    fn from_slice(data: &[u8]) -> Result<Self, NotEnoughData> {
+    /// Parse a 20-bit IPv6 flow label from its three wire bytes.
+    pub fn from_slice(data: &[u8]) -> Result<Self, NotEnoughData> {
         if data.len() < 3 {
             return Err(NotEnoughData);
         }
@@ -434,7 +458,8 @@ pub struct Ipv6Status {
 }
 
 impl Ipv6Status {
-    fn from_slice(data: &[u8]) -> Result<Self, NotEnoughData> {
+    /// Parse IPv6 capability status from its wire representation.
+    pub fn from_slice(data: &[u8]) -> Result<Self, NotEnoughData> {
         if data.len() < 3 {
             return Err(NotEnoughData);
         }
@@ -459,7 +484,8 @@ pub struct Ipv6StaticAddress {
 }
 
 impl Ipv6StaticAddress {
-    fn from_slice(data: &[u8]) -> Result<Self, NotEnoughData> {
+    /// Parse an IPv6 static-address entry from its wire representation.
+    pub fn from_slice(data: &[u8]) -> Result<Self, NotEnoughData> {
         if data.len() < 20 {
             return Err(NotEnoughData);
         }
@@ -495,7 +521,8 @@ pub struct Ipv6DynamicAddress {
 }
 
 impl Ipv6DynamicAddress {
-    fn from_slice(data: &[u8]) -> Result<Self, NotEnoughData> {
+    /// Parse an IPv6 dynamic-address entry from its wire representation.
+    pub fn from_slice(data: &[u8]) -> Result<Self, NotEnoughData> {
         if data.len() < 20 {
             return Err(NotEnoughData);
         }
