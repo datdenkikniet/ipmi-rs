@@ -559,10 +559,9 @@ impl From<u8> for Linearization {
             6 => Self::Exp2,
             7 => Self::OneOverX,
             8 => Self::Sqr,
-            9 => Self::Sqrt,
-            10 => Self::Cube,
-            11 => Self::Sqrt,
-            12 => Self::CubeRoot,
+            9 => Self::Cube,
+            10 => Self::Sqrt,
+            11 => Self::CubeRoot,
             0x71..=0x7F => Self::Oem(value),
             v => Self::Unknown(v),
         }
