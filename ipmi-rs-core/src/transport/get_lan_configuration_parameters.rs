@@ -307,8 +307,9 @@ pub enum IpAddressSource {
     Reserved(u8),
 }
 
-impl From<u8> for IpAddressSource {
-    fn from(value: u8) -> Self {
+impl IpAddressSource {
+    /// Parse an IP address source from the lower 4 bits of `value`.
+    pub const fn from_value(value: u8) -> Self {
         match value & 0x0F {
             0x00 => Self::Unspecified,
             0x01 => Self::Static,
@@ -318,18 +319,29 @@ impl From<u8> for IpAddressSource {
             v => Self::Reserved(v),
         }
     }
+
+    /// Return the wire byte for this IP address source.
+    pub const fn value(&self) -> u8 {
+        match *self {
+            Self::Unspecified => 0x00,
+            Self::Static => 0x01,
+            Self::Dhcp => 0x02,
+            Self::BiosOrSystemSoftware => 0x03,
+            Self::Other => 0x04,
+            Self::Reserved(v) => v & 0x0F,
+        }
+    }
+}
+
+impl From<u8> for IpAddressSource {
+    fn from(value: u8) -> Self {
+        Self::from_value(value)
+    }
 }
 
 impl From<IpAddressSource> for u8 {
     fn from(value: IpAddressSource) -> Self {
-        match value {
-            IpAddressSource::Unspecified => 0x00,
-            IpAddressSource::Static => 0x01,
-            IpAddressSource::Dhcp => 0x02,
-            IpAddressSource::BiosOrSystemSoftware => 0x03,
-            IpAddressSource::Other => 0x04,
-            IpAddressSource::Reserved(v) => v & 0x0F,
-        }
+        value.value()
     }
 }
 
@@ -343,13 +355,27 @@ pub struct Ipv6Ipv4Support {
     pub ipv6_only_supported: bool,
 }
 
-impl From<u8> for Ipv6Ipv4Support {
-    fn from(value: u8) -> Self {
+impl Ipv6Ipv4Support {
+    /// Parse IPv6/IPv4 support flags from a wire byte.
+    pub const fn from_value(value: u8) -> Self {
         Self {
             ipv6_alerting_supported: (value & 0x04) == 0x04,
             dual_stack_supported: (value & 0x02) == 0x02,
             ipv6_only_supported: (value & 0x01) == 0x01,
         }
+    }
+
+    /// Return the wire byte for these IPv6/IPv4 support flags.
+    pub const fn value(&self) -> u8 {
+        ((self.ipv6_alerting_supported as u8) << 2)
+            | ((self.dual_stack_supported as u8) << 1)
+            | (self.ipv6_only_supported as u8)
+    }
+}
+
+impl From<u8> for Ipv6Ipv4Support {
+    fn from(value: u8) -> Self {
+        Self::from_value(value)
     }
 }
 
@@ -364,8 +390,9 @@ pub enum Ipv6Ipv4Enables {
     Reserved(u8),
 }
 
-impl From<u8> for Ipv6Ipv4Enables {
-    fn from(value: u8) -> Self {
+impl Ipv6Ipv4Enables {
+    /// Parse IPv6/IPv4 addressing enables from a wire byte.
+    pub const fn from_value(value: u8) -> Self {
         match value {
             0x00 => Self::Ipv6Disabled,
             0x01 => Self::Ipv6Only,
@@ -373,16 +400,27 @@ impl From<u8> for Ipv6Ipv4Enables {
             v => Self::Reserved(v),
         }
     }
+
+    /// Return the wire byte for these IPv6/IPv4 addressing enables.
+    pub const fn value(&self) -> u8 {
+        match *self {
+            Self::Ipv6Disabled => 0x00,
+            Self::Ipv6Only => 0x01,
+            Self::Ipv6Ipv4Simultaneous => 0x02,
+            Self::Reserved(v) => v,
+        }
+    }
+}
+
+impl From<u8> for Ipv6Ipv4Enables {
+    fn from(value: u8) -> Self {
+        Self::from_value(value)
+    }
 }
 
 impl From<Ipv6Ipv4Enables> for u8 {
     fn from(value: Ipv6Ipv4Enables) -> Self {
-        match value {
-            Ipv6Ipv4Enables::Ipv6Disabled => 0x00,
-            Ipv6Ipv4Enables::Ipv6Only => 0x01,
-            Ipv6Ipv4Enables::Ipv6Ipv4Simultaneous => 0x02,
-            Ipv6Ipv4Enables::Reserved(v) => v,
-        }
+        value.value()
     }
 }
 

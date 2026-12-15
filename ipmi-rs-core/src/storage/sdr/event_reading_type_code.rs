@@ -75,8 +75,9 @@ macro_rules! event_reading_code {
             Reserved(u8),
         }
 
-        impl From<u8> for EventReadingTypeCodes {
-            fn from(value: u8) -> Self {
+        impl EventReadingTypeCodes {
+            /// Parse an event/reading type code from its wire byte.
+            pub const fn from_value(value: u8) -> Self {
                 match value {
                     0x00 => Self::Unspecified,
                     0x01 => Self::Threshold,
@@ -85,6 +86,23 @@ macro_rules! event_reading_code {
                     0x70..=0x7F => Self::Oem(value),
                     v => Self::Reserved(v),
                 }
+            }
+
+            /// Return the wire byte for this event/reading type code.
+            pub const fn value(&self) -> u8 {
+                match *self {
+                    Self::Unspecified => 0x00,
+                    Self::Threshold => 0x01,
+                    Self::DiscreteGeneric(v) => v,
+                    Self::SensorSpecific => 0x6F,
+                    Self::Oem(v) | Self::Reserved(v) => v,
+                }
+            }
+        }
+
+        impl From<u8> for EventReadingTypeCodes {
+            fn from(value: u8) -> Self {
+                Self::from_value(value)
             }
         }
 

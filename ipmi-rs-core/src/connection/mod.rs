@@ -29,7 +29,7 @@ impl ChannelNumber {
     /// Create a new `ChannelNumber`.
     ///
     /// This function returns `None` if `value > 0xB`
-    pub fn new(value: NonZeroU8) -> Option<Self> {
+    pub const fn new(value: NonZeroU8) -> Option<Self> {
         if value.get() <= 0xB {
             Some(Self(value))
         } else {
@@ -41,7 +41,7 @@ impl ChannelNumber {
     ///
     /// It is guaranteed that values returned by
     /// this function are less than or equal to `0xB`
-    pub fn value(&self) -> NonZeroU8 {
+    pub const fn value(&self) -> NonZeroU8 {
         self.0
     }
 }
@@ -63,12 +63,18 @@ impl Channel {
     /// Create a new `Channel`.
     ///
     /// This function returns `None` for invalid channel values. `value` is invalid if `value == 0xC || value == 0xD || value > 0xF`.
-    pub fn new(value: u8) -> Option<Self> {
+    pub const fn new(value: u8) -> Option<Self> {
         match value {
             0 => Some(Self::Primary),
             0xE => Some(Self::Current),
             0xF => Some(Self::System),
-            v => Some(Self::Numbered(ChannelNumber::new(NonZeroU8::new(v)?)?)),
+            v => match NonZeroU8::new(v) {
+                Some(nz) => match ChannelNumber::new(nz) {
+                    Some(number) => Some(Self::Numbered(number)),
+                    None => None,
+                },
+                None => None,
+            },
         }
     }
 
@@ -76,7 +82,7 @@ impl Channel {
     ///
     /// This value is guaranteed to be less than or
     /// equal to 0xF.
-    pub fn value(&self) -> u8 {
+    pub const fn value(&self) -> u8 {
         match self {
             Channel::Primary => 0x0,
             Channel::Numbered(v) => v.value().get(),
@@ -110,7 +116,7 @@ pub enum LogicalUnit {
 impl LogicalUnit {
     /// Construct a `LogicalUnit` from the two lowest bits of `value`,
     /// ignoring all other bits.
-    pub fn from_low_bits(value: u8) -> Self {
+    pub const fn from_low_bits(value: u8) -> Self {
         let value = value & 0b11;
 
         match value {
@@ -118,7 +124,7 @@ impl LogicalUnit {
             0b01 => Self::One,
             0b10 => Self::Two,
             0b11 => Self::Three,
-            _ => unreachable!("Value bitmasked with 0b11 has value greater than 3"),
+            _ => core::unreachable!(),
         }
     }
 }
@@ -139,7 +145,7 @@ impl LogicalUnit {
     /// Get a raw value describing this logical unit.
     ///
     /// This value is always in the range `0..=3`.
-    pub fn value(&self) -> u8 {
+    pub const fn value(&self) -> u8 {
         match self {
             LogicalUnit::Zero => 0,
             LogicalUnit::One => 1,

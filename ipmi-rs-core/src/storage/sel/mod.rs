@@ -60,14 +60,20 @@ enum SelRecordType {
     Unknown(u8),
 }
 
-impl From<u8> for SelRecordType {
-    fn from(value: u8) -> Self {
+impl SelRecordType {
+    const fn from_value(value: u8) -> Self {
         match value {
             0x02 => Self::System,
             0xC0..=0xDF => Self::TimestampedOem(value),
             0xE0..=0xFF => Self::NonTimestampedOem(value),
             v => Self::Unknown(v),
         }
+    }
+}
+
+impl From<u8> for SelRecordType {
+    fn from(value: u8) -> Self {
+        Self::from_value(value)
     }
 }
 
@@ -119,13 +125,29 @@ pub enum EventMessageRevision {
     Unknown(u8),
 }
 
-impl From<u8> for EventMessageRevision {
-    fn from(value: u8) -> Self {
+impl EventMessageRevision {
+    /// Parse an event message revision from its wire byte.
+    pub const fn from_value(value: u8) -> Self {
         match value {
             0x04 => Self::V2_0,
             0x03 => Self::V1_0,
             v => Self::Unknown(v),
         }
+    }
+
+    /// Return the wire byte for this event message revision.
+    pub const fn value(&self) -> u8 {
+        match *self {
+            Self::V2_0 => 0x04,
+            Self::V1_0 => 0x03,
+            Self::Unknown(v) => v,
+        }
+    }
+}
+
+impl From<u8> for EventMessageRevision {
+    fn from(value: u8) -> Self {
+        Self::from_value(value)
     }
 }
 

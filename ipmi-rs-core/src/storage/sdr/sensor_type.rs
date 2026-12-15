@@ -29,23 +29,34 @@ macro_rules ! sensor_type {
             OemReserved(u8),
         }
 
-        impl From<u8> for SensorType {
-            fn from(value: u8) -> Self {
+        impl SensorType {
+            /// Parse a sensor type from its wire byte.
+            pub const fn from_value(value: u8) -> Self {
                 match value {
                     $($value => Self::$name,)*
                     0 | $reserved_range => Self::Reserved(value),
                     $oem_reserved_range => Self::OemReserved(value),
                 }
             }
+
+            /// Return the wire byte for this sensor type.
+            pub const fn value(&self) -> u8 {
+                match *self {
+                    $(Self::$name => $value,)*
+                    Self::Reserved(v) | Self::OemReserved(v) => v,
+                }
+            }
+        }
+
+        impl From<u8> for SensorType {
+            fn from(value: u8) -> Self {
+                Self::from_value(value)
+            }
         }
 
         impl From<SensorType> for u8 {
             fn from(value: SensorType) -> u8 {
-                match value {
-                    $(SensorType::$name => $value,)*
-                    SensorType::Reserved(v) => v,
-                    SensorType::OemReserved(v) => v,
-                }
+                value.value()
             }
         }
 

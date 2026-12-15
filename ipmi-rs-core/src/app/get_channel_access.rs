@@ -127,8 +127,9 @@ pub enum ChannelAccessMode {
     Unknown(u8),
 }
 
-impl From<u8> for ChannelAccessMode {
-    fn from(value: u8) -> Self {
+impl ChannelAccessMode {
+    /// Parse a channel access mode from its wire byte.
+    pub const fn from_value(value: u8) -> Self {
         match value {
             0x00 => Self::Disabled,
             0x01 => Self::PreBootOnly,
@@ -136,6 +137,23 @@ impl From<u8> for ChannelAccessMode {
             0x03 => Self::Shared,
             v => Self::Unknown(v),
         }
+    }
+
+    /// Return the wire byte for this channel access mode.
+    pub const fn value(&self) -> u8 {
+        match *self {
+            Self::Disabled => 0x00,
+            Self::PreBootOnly => 0x01,
+            Self::AlwaysAvailable => 0x02,
+            Self::Shared => 0x03,
+            Self::Unknown(v) => v,
+        }
+    }
+}
+
+impl From<u8> for ChannelAccessMode {
+    fn from(value: u8) -> Self {
+        Self::from_value(value)
     }
 }
 
@@ -172,8 +190,9 @@ pub enum ChannelPrivilegeLevel {
     Unknown(u8),
 }
 
-impl From<u8> for ChannelPrivilegeLevel {
-    fn from(value: u8) -> Self {
+impl ChannelPrivilegeLevel {
+    /// Parse a channel privilege level from its wire byte.
+    pub const fn from_value(value: u8) -> Self {
         match value {
             0x00 => Self::Reserved,
             0x01 => Self::Callback,
@@ -183,6 +202,25 @@ impl From<u8> for ChannelPrivilegeLevel {
             0x05 => Self::Oem,
             v => Self::Unknown(v),
         }
+    }
+
+    /// Return the wire byte for this channel privilege level.
+    pub const fn value(&self) -> u8 {
+        match *self {
+            Self::Reserved => 0x00,
+            Self::Callback => 0x01,
+            Self::User => 0x02,
+            Self::Operator => 0x03,
+            Self::Administrator => 0x04,
+            Self::Oem => 0x05,
+            Self::Unknown(v) => v,
+        }
+    }
+}
+
+impl From<u8> for ChannelPrivilegeLevel {
+    fn from(value: u8) -> Self {
+        Self::from_value(value)
     }
 }
 

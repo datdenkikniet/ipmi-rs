@@ -90,8 +90,9 @@ pub enum SensorOwner {
     System(u8),
 }
 
-impl From<u8> for SensorOwner {
-    fn from(value: u8) -> Self {
+impl SensorOwner {
+    /// Parse a sensor owner from its wire byte.
+    pub const fn from_value(value: u8) -> Self {
         let id = (value & 0xFE) >> 1;
 
         if (value & 1) == 1 {
@@ -100,14 +101,25 @@ impl From<u8> for SensorOwner {
             Self::I2C(id)
         }
     }
+
+    /// Return the wire byte for this sensor owner.
+    pub const fn value(&self) -> u8 {
+        match *self {
+            Self::I2C(id) => (id << 1) & 0xFE,
+            Self::System(id) => ((id << 1) & 0xFE) | 1,
+        }
+    }
+}
+
+impl From<u8> for SensorOwner {
+    fn from(value: u8) -> Self {
+        Self::from_value(value)
+    }
 }
 
 impl From<SensorOwner> for u8 {
     fn from(value: SensorOwner) -> u8 {
-        match value {
-            SensorOwner::I2C(id) => (id << 1) & 0xFE,
-            SensorOwner::System(id) => ((id << 1) & 0xFE) | 1,
-        }
+        value.value()
     }
 }
 
@@ -130,13 +142,14 @@ pub enum EntityInstance {
     },
 }
 
-impl From<u8> for EntityInstance {
-    fn from(value: u8) -> Self {
+impl EntityInstance {
+    /// Parse an entity instance from its wire byte.
+    pub const fn from_value(value: u8) -> Self {
         let instance_number = value & 0x7F;
         let relative = match instance_number {
             0x00..=0x5F => EntityRelativeTo::System,
             0x60..=0x7F => EntityRelativeTo::Device,
-            _ => unreachable!(),
+            _ => core::unreachable!(),
         };
 
         if (value & 0x80) == 0x80 {
@@ -150,6 +163,24 @@ impl From<u8> for EntityInstance {
                 instance_number,
             }
         }
+    }
+
+    /// Return the wire byte for this entity instance.
+    pub const fn value(&self) -> u8 {
+        match *self {
+            Self::Physical {
+                instance_number, ..
+            } => instance_number & 0x7F,
+            Self::LogicalContainer {
+                instance_number, ..
+            } => (instance_number & 0x7F) | 0x80,
+        }
+    }
+}
+
+impl From<u8> for EntityInstance {
+    fn from(value: u8) -> Self {
+        Self::from_value(value)
     }
 }
 
@@ -547,8 +578,9 @@ pub enum Linearization {
     Unknown(u8),
 }
 
-impl From<u8> for Linearization {
-    fn from(value: u8) -> Self {
+impl Linearization {
+    /// Parse a sensor linearization function from its wire byte.
+    pub const fn from_value(value: u8) -> Self {
         match value {
             0 => Self::Linear,
             1 => Self::Ln,
@@ -566,6 +598,31 @@ impl From<u8> for Linearization {
             v => Self::Unknown(v),
         }
     }
+
+    /// Return the wire byte for this sensor linearization function.
+    pub const fn value(&self) -> u8 {
+        match *self {
+            Self::Linear => 0,
+            Self::Ln => 1,
+            Self::Log10 => 2,
+            Self::Log2 => 3,
+            Self::E => 4,
+            Self::Exp10 => 5,
+            Self::Exp2 => 6,
+            Self::OneOverX => 7,
+            Self::Sqr => 8,
+            Self::Cube => 9,
+            Self::Sqrt => 10,
+            Self::CubeRoot => 11,
+            Self::Oem(v) | Self::Unknown(v) => v,
+        }
+    }
+}
+
+impl From<u8> for Linearization {
+    fn from(value: u8) -> Self {
+        Self::from_value(value)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -575,17 +632,32 @@ pub enum Direction {
     Output,
 }
 
+impl Direction {
+    /// Parse a sensor direction from its 2-bit wire value.
+    pub const fn from_value(value: u8) -> Option<Self> {
+        match value {
+            0b00 => Some(Self::UnspecifiedNotApplicable),
+            0b01 => Some(Self::Input),
+            0b10 => Some(Self::Output),
+            _ => None,
+        }
+    }
+
+    /// Return the wire byte for this sensor direction.
+    pub const fn value(&self) -> u8 {
+        match self {
+            Self::UnspecifiedNotApplicable => 0b00,
+            Self::Input => 0b01,
+            Self::Output => 0b10,
+        }
+    }
+}
+
 impl TryFrom<u8> for Direction {
     type Error = ParseError;
 
     fn try_from(value: u8) -> Result<Self, Self::Error> {
-        let dir = match value {
-            0b00 => Self::UnspecifiedNotApplicable,
-            0b01 => Self::Input,
-            0b10 => Self::Output,
-            _ => return Err(ParseError::InvalidSensorDirection),
-        };
-        Ok(dir)
+        Self::from_value(value).ok_or(ParseError::InvalidSensorDirection)
     }
 }
 

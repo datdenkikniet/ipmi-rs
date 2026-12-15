@@ -107,8 +107,9 @@ pub enum ChannelMediumType {
     ReservedValue(u8),
 }
 
-impl From<u8> for ChannelMediumType {
-    fn from(value: u8) -> Self {
+impl ChannelMediumType {
+    /// Parse a channel medium type from its wire byte.
+    pub const fn from_value(value: u8) -> Self {
         match value {
             0x00 => Self::Reserved,
             0x01 => Self::Ipmb,
@@ -126,6 +127,32 @@ impl From<u8> for ChannelMediumType {
             0x60..=0x7F => Self::Oem(value),
             _ => Self::ReservedValue(value),
         }
+    }
+
+    /// Return the wire byte for this channel medium type.
+    pub const fn value(&self) -> u8 {
+        match *self {
+            Self::Reserved => 0x00,
+            Self::Ipmb => 0x01,
+            Self::IcmbV1_0 => 0x02,
+            Self::IcmbV0_9 => 0x03,
+            Self::Lan802_3 => 0x04,
+            Self::AsynchSerialModem => 0x05,
+            Self::OtherLan => 0x06,
+            Self::PciSmbus => 0x07,
+            Self::SmbusV1_0 => 0x08,
+            Self::SmbusV2_0 => 0x09,
+            Self::Usb1X => 0x0A,
+            Self::Usb2X => 0x0B,
+            Self::SystemInterface => 0x0C,
+            Self::Oem(v) | Self::ReservedValue(v) => v,
+        }
+    }
+}
+
+impl From<u8> for ChannelMediumType {
+    fn from(value: u8) -> Self {
+        Self::from_value(value)
     }
 }
 
@@ -169,8 +196,9 @@ pub enum ChannelProtocolType {
     ReservedValue(u8),
 }
 
-impl From<u8> for ChannelProtocolType {
-    fn from(value: u8) -> Self {
+impl ChannelProtocolType {
+    /// Parse a channel protocol type from its wire byte.
+    pub const fn from_value(value: u8) -> Self {
         match value {
             0x00 => Self::Reserved,
             0x01 => Self::IpmbV1_0,
@@ -184,6 +212,28 @@ impl From<u8> for ChannelProtocolType {
             0x1C..=0x1F => Self::Oem(value),
             _ => Self::ReservedValue(value),
         }
+    }
+
+    /// Return the wire byte for this channel protocol type.
+    pub const fn value(&self) -> u8 {
+        match *self {
+            Self::Reserved => 0x00,
+            Self::IpmbV1_0 => 0x01,
+            Self::IcmbV1_0 => 0x02,
+            Self::IpmiSmbus => 0x04,
+            Self::Kcs => 0x05,
+            Self::Smic => 0x06,
+            Self::Bt10 => 0x07,
+            Self::Bt15 => 0x08,
+            Self::TerminalMode => 0x09,
+            Self::Oem(v) | Self::ReservedValue(v) => v,
+        }
+    }
+}
+
+impl From<u8> for ChannelProtocolType {
+    fn from(value: u8) -> Self {
+        Self::from_value(value)
     }
 }
 
@@ -215,8 +265,9 @@ pub enum ChannelSessionSupport {
     Reserved(u8),
 }
 
-impl From<u8> for ChannelSessionSupport {
-    fn from(value: u8) -> Self {
+impl ChannelSessionSupport {
+    /// Parse channel session support from its wire byte.
+    pub const fn from_value(value: u8) -> Self {
         match value {
             0x00 => Self::Sessionless,
             0x01 => Self::SingleSession,
@@ -224,6 +275,23 @@ impl From<u8> for ChannelSessionSupport {
             0x03 => Self::SessionBased,
             v => Self::Reserved(v),
         }
+    }
+
+    /// Return the wire byte for this channel session support.
+    pub const fn value(&self) -> u8 {
+        match *self {
+            Self::Sessionless => 0x00,
+            Self::SingleSession => 0x01,
+            Self::MultiSession => 0x02,
+            Self::SessionBased => 0x03,
+            Self::Reserved(v) => v,
+        }
+    }
+}
+
+impl From<u8> for ChannelSessionSupport {
+    fn from(value: u8) -> Self {
+        Self::from_value(value)
     }
 }
 

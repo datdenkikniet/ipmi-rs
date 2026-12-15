@@ -100,30 +100,40 @@ fn strength_ordering() {
     assert_eq!(min, Some(AuthType::None));
 }
 
+impl AuthType {
+    /// Parse an authentication type from its wire byte.
+    pub const fn from_value(value: u8) -> Option<Self> {
+        match value {
+            0 => Some(Self::None),
+            0x01 => Some(Self::MD2),
+            0x02 => Some(Self::MD5),
+            0x04 => Some(Self::Key),
+            _ => None,
+        }
+    }
+
+    /// Return the wire byte for this authentication type.
+    pub const fn value(&self) -> u8 {
+        match self {
+            Self::None => 0x00,
+            Self::MD2 => 0x01,
+            Self::MD5 => 0x02,
+            Self::Key => 0x04,
+        }
+    }
+}
+
 impl TryFrom<u8> for AuthType {
     type Error = ();
 
     fn try_from(value: u8) -> Result<Self, Self::Error> {
-        let value = match value {
-            0 => Self::None,
-            0x01 => Self::MD2,
-            0x02 => Self::MD5,
-            0x04 => Self::Key,
-            _ => return Err(()),
-        };
-
-        Ok(value)
+        Self::from_value(value).ok_or(())
     }
 }
 
 impl From<AuthType> for u8 {
     fn from(value: AuthType) -> Self {
-        match value {
-            AuthType::None => 0x00,
-            AuthType::MD2 => 0x01,
-            AuthType::MD5 => 0x02,
-            AuthType::Key => 0x04,
-        }
+        value.value()
     }
 }
 
@@ -138,31 +148,41 @@ pub enum PrivilegeLevel {
     OemProperietary,
 }
 
+impl PrivilegeLevel {
+    /// Parse a privilege level from the lower 4 bits of `value`.
+    pub const fn from_value(value: u8) -> Option<Self> {
+        match value & 0x0F {
+            1 => Some(Self::Callback),
+            2 => Some(Self::User),
+            3 => Some(Self::Operator),
+            4 => Some(Self::Administrator),
+            5 => Some(Self::OemProperietary),
+            _ => None,
+        }
+    }
+
+    /// Return the wire byte for this privilege level.
+    pub const fn value(&self) -> u8 {
+        match self {
+            Self::Callback => 1,
+            Self::User => 2,
+            Self::Operator => 3,
+            Self::Administrator => 4,
+            Self::OemProperietary => 5,
+        }
+    }
+}
+
 impl TryFrom<u8> for PrivilegeLevel {
     type Error = ();
 
     fn try_from(value: u8) -> Result<Self, Self::Error> {
-        let value = value & 0x0F;
-        let level = match value {
-            1 => Self::Callback,
-            2 => Self::User,
-            3 => Self::Operator,
-            4 => Self::Administrator,
-            5 => Self::OemProperietary,
-            _ => return Err(()),
-        };
-        Ok(level)
+        Self::from_value(value).ok_or(())
     }
 }
 
 impl From<PrivilegeLevel> for u8 {
     fn from(value: PrivilegeLevel) -> Self {
-        match value {
-            PrivilegeLevel::Callback => 1,
-            PrivilegeLevel::User => 2,
-            PrivilegeLevel::Operator => 3,
-            PrivilegeLevel::Administrator => 4,
-            PrivilegeLevel::OemProperietary => 5,
-        }
+        value.value()
     }
 }

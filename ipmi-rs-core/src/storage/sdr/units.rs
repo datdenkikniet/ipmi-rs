@@ -101,21 +101,33 @@ macro_rules ! unit {
             }
         }
 
-        impl From<u8> for Unit {
-            fn from(value: u8) -> Self {
+        impl Unit {
+            /// Parse a sensor unit from its wire byte.
+            pub const fn from_value(value: u8) -> Self {
                 match value {
                     $($value => Self::$name,)*
                     _ => Self::Unknown(value),
                 }
             }
+
+            /// Return the wire byte for this sensor unit.
+            pub const fn value(&self) -> u8 {
+                match *self {
+                    $(Self::$name => $value,)*
+                    Self::Unknown(v) => v,
+                }
+            }
+        }
+
+        impl From<u8> for Unit {
+            fn from(value: u8) -> Self {
+                Self::from_value(value)
+            }
         }
 
         impl From<Unit> for u8 {
             fn from(value: Unit) -> Self {
-                match value {
-                    $(Unit::$name => $value,)*
-                    Unit::Unknown(v) => v,
-                }
+                value.value()
             }
         }
 
