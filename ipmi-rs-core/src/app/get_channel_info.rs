@@ -88,6 +88,7 @@ pub struct AuxChannelInfo {
 /// Channel medium type values.
 ///
 /// Reference: IPMI 2.0 Specification, Table 6-3
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ChannelMediumType {
     Reserved,
@@ -181,6 +182,7 @@ impl core::fmt::Display for ChannelMediumType {
 /// Channel protocol type values.
 ///
 /// Reference: IPMI 2.0 Specification, Table 6-2
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ChannelProtocolType {
     Reserved,
@@ -256,6 +258,7 @@ impl core::fmt::Display for ChannelProtocolType {
 }
 
 /// Session support for a channel.
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ChannelSessionSupport {
     Sessionless,

@@ -26,6 +26,7 @@ mod algorithms;
 pub use algorithms::*;
 
 /// Errors that can occur during authentication.
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, Clone)]
 pub enum AuthError {
     /// One of the exchanged authentication responses did not
@@ -42,6 +43,7 @@ pub enum AuthError {
 
 /// The authentication type that is used.
 #[allow(missing_docs)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum AuthType {
     None,
@@ -139,6 +141,7 @@ impl From<AuthType> for u8 {
 
 /// The privilege level of a session.
 #[allow(missing_docs)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum PrivilegeLevel {
     Callback,

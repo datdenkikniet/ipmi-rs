@@ -46,6 +46,7 @@ macro_rules ! unit {
     {
         $($name:ident = [$value:literal, $short:expr, $singular:literal, $plural:literal],)*
     } => {
+        #[cfg_attr(feature = "defmt", derive(defmt::Format))]
         #[derive(Debug, Clone, Copy, PartialEq)]
         #[repr(u8)]
         pub enum Unit {

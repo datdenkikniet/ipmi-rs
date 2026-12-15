@@ -66,6 +66,7 @@ macro_rules! event_reading_code {
         )*
 
         #[derive(Debug, Clone, Copy, PartialEq)]
+        #[cfg_attr(feature = "defmt", derive(defmt::Format))]
         pub enum EventReadingTypeCodes {
             Unspecified,
             Threshold,

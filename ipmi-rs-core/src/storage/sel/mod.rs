@@ -53,6 +53,7 @@ impl RecordId {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 enum SelRecordType {
     System,
     TimestampedOem(u8),
@@ -77,6 +78,7 @@ impl From<u8> for SelRecordType {
     }
 }
 
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum EventGenerator {
     RqSAAndLun {
@@ -118,6 +120,7 @@ impl TryFrom<(u8, u8)> for EventGenerator {
     }
 }
 
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum EventMessageRevision {
     V2_0,
@@ -151,6 +154,7 @@ impl From<u8> for EventMessageRevision {
     }
 }
 
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum EventDirection {
     Assert,

@@ -18,6 +18,7 @@ macro_rules ! sensor_type {
         /// Sensor type codes as defined in IPMI 2.0 Specification, Table 42-3.
         #[derive(Debug, Clone, Copy, PartialEq)]
         #[repr(u8)]
+        #[cfg_attr(feature = "defmt", derive(defmt::Format))]
         pub enum SensorType {
             $(
                 $(#[doc = $doc])?

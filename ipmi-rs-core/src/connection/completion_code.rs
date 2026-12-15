@@ -1,3 +1,4 @@
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ResponseUnavailableReason {
     Unknown,
@@ -6,6 +7,7 @@ pub enum ResponseUnavailableReason {
     BMCInitializing,
 }
 
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[allow(missing_docs)]
 pub enum CompletionErrorCode {

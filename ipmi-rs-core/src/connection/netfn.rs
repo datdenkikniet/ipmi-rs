@@ -1,5 +1,6 @@
 macro_rules! netfn {
     ($($name:ident => [$req:literal | $resp:literal]),*) => {
+        #[cfg_attr(feature = "defmt", derive(defmt::Format))]
         #[derive(Debug, Clone, Copy, PartialEq)]
         #[allow(missing_docs)]
         pub enum NetFn {
