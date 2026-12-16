@@ -1,13 +1,24 @@
 use crate::{
-    connection::{IpmiCommand, Message, NetFn, NotEnoughData},
+    connection::{ConstantRequestDataLen, EncodeIpmiCommand, IpmiCommand, NetFn, NotEnoughData},
     storage::Timestamp,
 };
 
 pub struct GetRepositoryInfo;
 
-impl From<GetRepositoryInfo> for Message {
-    fn from(_: GetRepositoryInfo) -> Self {
-        Message::new_request(NetFn::Storage, 0x20, Vec::new())
+impl ConstantRequestDataLen for GetRepositoryInfo {
+    const REQUEST_DATA_LEN: usize = 0;
+}
+
+impl EncodeIpmiCommand for GetRepositoryInfo {
+    const NETFN: NetFn = NetFn::Storage;
+    const CMD: u8 = 0x20;
+
+    fn request_data_len(&self) -> usize {
+        Self::REQUEST_DATA_LEN
+    }
+
+    fn write_request_data(&self, data: &mut [u8]) {
+        debug_assert!(data.is_empty());
     }
 }
 
@@ -39,7 +50,7 @@ impl From<u16> for FreeSpace {
 }
 
 impl core::fmt::Display for FreeSpace {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             FreeSpace::Full => write!(f, "Full"),
             FreeSpace::AtLeast { bytes } => write!(f, "At least {} bytes", bytes),
@@ -69,7 +80,7 @@ pub struct RepositoryInfo {
     pub most_recent_addition: Timestamp,
     pub most_recent_erase: Timestamp,
     pub overflow: bool,
-    pub supported_ops: Vec<Operation>,
+    pub supported_ops: heapless::Vec<Operation, 5>,
 }
 
 impl RepositoryInfo {
@@ -95,8 +106,8 @@ impl RepositoryInfo {
             _ => unreachable!(),
         };
 
-        let mut ops = Vec::with_capacity(5);
-        ops.push(modality);
+        let mut ops = heapless::Vec::new();
+        let _ = ops.push(modality);
 
         for (offset, command) in [
             Operation::GetAllocInfo,
@@ -108,7 +119,7 @@ impl RepositoryInfo {
         .enumerate()
         {
             if v[13] & (1 << offset) == (1 << offset) {
-                ops.push(command);
+                let _ = ops.push(command);
             }
         }
 

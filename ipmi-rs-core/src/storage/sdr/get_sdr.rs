@@ -1,8 +1,9 @@
-use std::num::NonZeroU16;
+use crate::connection::ConstantRequestDataLen;
+use core::num::NonZeroU16;
 
 use nonmax::NonMaxU8;
 
-use crate::connection::{IpmiCommand, Message, NetFn};
+use crate::connection::{EncodeIpmiCommand, IpmiCommand, NetFn};
 
 use super::{Record, RecordId, RecordParseError};
 
@@ -31,23 +32,29 @@ impl GetDeviceSdr {
     }
 }
 
-impl From<GetDeviceSdr> for Message {
-    fn from(value: GetDeviceSdr) -> Self {
-        let mut data = vec![0u8; 6];
+impl ConstantRequestDataLen for GetDeviceSdr {
+    const REQUEST_DATA_LEN: usize = 6;
+}
 
+impl EncodeIpmiCommand for GetDeviceSdr {
+    const NETFN: NetFn = NetFn::Storage;
+    const CMD: u8 = 0x23;
+
+    fn request_data_len(&self) -> usize {
+        Self::REQUEST_DATA_LEN
+    }
+
+    fn write_request_data(&self, data: &mut [u8]) {
         data[0..2].copy_from_slice(
-            &value
+            &self
                 .reservation_id
                 .map(NonZeroU16::get)
                 .unwrap_or(0)
                 .to_le_bytes(),
         );
-
-        data[2..4].copy_from_slice(&value.record_id.value().to_le_bytes());
-        data[4] = value.offset;
-        data[5] = value.bytes_to_read.map(|v| v.get()).unwrap_or(0xFF);
-
-        Message::new_request(NetFn::Storage, 0x23, data)
+        data[2..4].copy_from_slice(&self.record_id.value().to_le_bytes());
+        data[4] = self.offset;
+        data[5] = self.bytes_to_read.map(|value| value.get()).unwrap_or(0xff);
     }
 }
 
