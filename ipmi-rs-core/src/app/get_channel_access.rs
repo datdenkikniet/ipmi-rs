@@ -113,6 +113,7 @@ impl ChannelAccess {
 /// Channel access mode values.
 ///
 /// Reference: IPMI 2.0 Specification, Table 6-4
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ChannelAccessMode {
     /// The channel is disabled from being used to communicate with the BMC.
@@ -172,6 +173,7 @@ impl core::fmt::Display for ChannelAccessMode {
 /// Channel privilege level values.
 ///
 /// Reference: IPMI 2.0 Specification, Table 22-28
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ChannelPrivilegeLevel {
     /// Reserved (invalid).

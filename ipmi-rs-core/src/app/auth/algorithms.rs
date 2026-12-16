@@ -1,5 +1,6 @@
 #![allow(missing_docs)]
 
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum AuthenticationAlgorithm {
     RakpNone,
@@ -45,6 +46,7 @@ impl TryFrom<u8> for AuthenticationAlgorithm {
     }
 }
 
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ConfidentialityAlgorithm {
     None,
@@ -90,6 +92,7 @@ impl From<ConfidentialityAlgorithm> for u8 {
     }
 }
 
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum IntegrityAlgorithm {
     None,

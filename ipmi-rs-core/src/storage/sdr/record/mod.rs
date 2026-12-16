@@ -85,6 +85,7 @@ impl SensorKey {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum SensorOwner {
     I2C(u8),
     System(u8),
@@ -123,14 +124,15 @@ impl From<SensorOwner> for u8 {
     }
 }
 
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, Clone, Copy)]
 pub enum EntityRelativeTo {
     System,
     Device,
 }
 
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, Clone, Copy)]
-
 pub enum EntityInstance {
     Physical {
         relative: EntityRelativeTo,
@@ -184,6 +186,7 @@ impl From<u8> for EntityInstance {
     }
 }
 
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SensorInitialization {
     pub settable: bool,
@@ -559,8 +562,8 @@ impl SensorUnits {
     }
 }
 
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, Clone, Copy)]
-
 pub enum Linearization {
     Linear,
     Ln,
@@ -625,6 +628,7 @@ impl From<u8> for Linearization {
     }
 }
 
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Direction {
     UnspecifiedNotApplicable,

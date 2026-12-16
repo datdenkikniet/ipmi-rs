@@ -297,6 +297,7 @@ impl core::fmt::Display for Ipv6Address {
 /// IP address source values.
 ///
 /// Reference: IPMI 2.0 Specification, Table 23-4, parameter #4.
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IpAddressSource {
     Unspecified,
@@ -348,6 +349,7 @@ impl From<IpAddressSource> for u8 {
 /// IPv6/IPv4 support capabilities.
 ///
 /// Reference: IPMI 2.0 Specification, Table 23-4, parameter #50.
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Ipv6Ipv4Support {
     pub ipv6_alerting_supported: bool,
@@ -382,6 +384,7 @@ impl From<u8> for Ipv6Ipv4Support {
 /// IPv6/IPv4 addressing enables.
 ///
 /// Reference: IPMI 2.0 Specification, Table 23-4, parameter #51.
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Ipv6Ipv4Enables {
     Ipv6Disabled,

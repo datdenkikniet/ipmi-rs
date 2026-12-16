@@ -16,12 +16,14 @@ mod response;
 pub use response::Response;
 
 /// The address of an IPMI module or sensor.
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct Address(pub u8);
 
 /// A numbered channel.
 ///
 /// The value of a channel is always less than `0xB`.
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct ChannelNumber(NonZeroU8);
 
@@ -47,6 +49,7 @@ impl ChannelNumber {
 }
 
 /// The channel on which an IPMI module or sensor is present.
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub enum Channel {
     /// The primary channel.
@@ -104,6 +107,7 @@ impl core::fmt::Display for Channel {
 }
 
 /// The logical unit of an IPMI module/sensor.
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[allow(missing_docs)]
 pub enum LogicalUnit {

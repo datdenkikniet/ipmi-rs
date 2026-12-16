@@ -28,7 +28,9 @@ jobs:
           - "-p ipmi-rs-core --no-default-features"
           - "-p ipmi-rs-core --no-default-features -F time"
           - "-p ipmi-rs-core --no-default-features -F log"
-          - "-p ipmi-rs-core --all-features"
+          - "-p ipmi-rs-core --no-default-features -F defmt"
+          - "-p ipmi-rs-core --no-default-features -F time,log"
+          - "-p ipmi-rs-core --no-default-features -F time,defmt"
           - "-p ipmi-rs-core --examples"
           - "-p ipmi-rs-core --no-default-features --examples"
 
@@ -58,7 +60,7 @@ jobs:
           - "-p ipmi-rs-core --no-default-features"
           - "-p ipmi-rs-core --no-default-features -F time"
           - "-p ipmi-rs-core --no-default-features -F log"
-          - "-p ipmi-rs-core --all-features"
+          - "-p ipmi-rs-core --no-default-features -F time,log"
 
           - "-p ipmi-rs-log --no-default-features"
           - "-p ipmi-rs-log --no-default-features -F log-to-file"
@@ -78,14 +80,15 @@ jobs:
     name: clippy
     strategy:
       matrix:
-        crate:
-          - ipmi-rs-core
-          - ipmi-rs-log
-          - ipmi-rs
+        command:
+          - "-p ipmi-rs-core --no-default-features -F time,log"
+          - "-p ipmi-rs-core --no-default-features -F time,defmt"
+          - "-p ipmi-rs-log --all-features"
+          - "-p ipmi-rs --all-features"
     steps:
       - uses: actions/checkout@v5
       - name: Run cargo clippy
-        run: cargo clippy --locked --all-features -p ${{ matrix.crate }} -- -Dwarnings
+        run: cargo clippy --locked ${{ matrix.command }} -- -Dwarnings
 
   ci-success:
     runs-on: ubuntu-latest
